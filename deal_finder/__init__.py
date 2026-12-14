@@ -1,1 +1,1 @@
-"""Discover offers and compare them with reference prices."""
+"""Product discovery from live shopping listings."""
