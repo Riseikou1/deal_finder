@@ -1,0 +1,3 @@
+__pycache__/
+.deal-finder.sqlite3*
+.env
