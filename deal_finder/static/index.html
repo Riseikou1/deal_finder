@@ -46,10 +46,10 @@
         <span>deal<span class="brand-accent">finder</span><span class="brand-period">.</span></span>
       </a>
       <nav class="site-nav" aria-label="Main navigation">
-        <a href="#discover" aria-current="page">Discover</a>
-        <button type="button" data-open-dialog="about-dialog">How it works</button>
+        <a class="discover-link" href="#discover" aria-current="page">Discover</a>
+        <a href="/about">About</a>
       </nav>
-      <button class="saved-trigger" type="button" data-open-dialog="saved-dialog">
+      <button class="saved-trigger" type="button">
         <svg class="icon" aria-hidden="true"><use href="#icon-bookmark"></use></svg>
         <span>Saved</span><span class="save-count" id="save-count" hidden></span>
       </button>
@@ -68,15 +68,22 @@
         </div>
         <h1 id="hero-title">Good finds.<br><em>Better buys.</em></h1>
         <p class="hero-description">Tell us what you’re looking for. We’ll find products that fit your needs and budget.</p>
-        <form id="shopping-form" class="search-form" action="/api/recommend" method="post">
-          <label class="sr-only" for="shopping-query">What are you shopping for?</label>
-          <svg class="icon search-icon" aria-hidden="true"><use href="#icon-search"></use></svg>
-          <input type="search" id="shopping-query" name="query" placeholder="Headphones under $150" maxlength="360" minlength="3" autocomplete="off" required>
-          <button type="submit" class="primary-button">
-            <span id="search-label">Find my picks</span>
-            <svg class="icon" aria-hidden="true"><use href="#icon-arrow"></use></svg>
+        <div class="search-row">
+          <form id="shopping-form" class="search-form" action="/api/recommend" method="post">
+            <label class="sr-only" for="shopping-query">What are you shopping for?</label>
+            <svg class="icon search-icon" aria-hidden="true"><use href="#icon-search"></use></svg>
+            <input type="search" id="shopping-query" name="query" placeholder="Headphones under $150" maxlength="360" minlength="3" autocomplete="off" required>
+            <button type="submit" class="primary-button">
+              <span id="search-label">Find my picks</span>
+              <svg class="icon" aria-hidden="true"><use href="#icon-arrow"></use></svg>
+            </button>
+          </form>
+          <button type="submit" form="shopping-form" formnovalidate class="lucky-button" id="lucky-button" aria-describedby="lucky-description" title="Find the lowest-priced match">
+            <svg class="icon" aria-hidden="true"><use href="#icon-sparkle"></use></svg>
+            <span id="lucky-label">I’m feeling lucky</span>
           </button>
-        </form>
+          <span id="lucky-description" class="sr-only">Find the cheapest match, or discover a low-priced everyday item if the search is empty.</span>
+        </div>
         <div class="try-row" aria-label="Example searches">
           <span>Try</span>
           <button type="button" data-query="Noise-canceling wireless earbuds under $100">Earbuds under $100</button>
@@ -151,24 +158,8 @@
 
   <footer class="shell site-footer">
     <span>Deal Finder</span>
-    <button type="button" data-open-dialog="about-dialog">How it works</button>
+    <a href="/about">How it works</a>
   </footer>
-
-  <dialog id="about-dialog" class="dialog" aria-labelledby="about-title">
-    <div class="dialog-header">
-      <h2 id="about-title">How it works</h2>
-      <form method="dialog">
-        <button class="icon-button" aria-label="Close">
-          <svg class="icon" aria-hidden="true"><use href="#icon-close"></use></svg>
-        </button>
-      </form>
-    </div>
-    <ol class="steps">
-      <li><strong>Tell us what matters.</strong> Add the product, your budget, and any features you need.</li>
-      <li><strong>Compare your picks.</strong> We use OpenAI web search to look for listings at U.S. stores and explain how each one fits your request.</li>
-      <li><strong>Save or visit the store.</strong> Bookmark a pick in this browser or open the listing for current pricing and availability.</li>
-    </ol>
-  </dialog>
 
   <dialog id="saved-dialog" class="dialog saved-dialog" aria-labelledby="saved-title">
     <div class="dialog-header">

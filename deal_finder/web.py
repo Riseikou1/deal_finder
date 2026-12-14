@@ -5,7 +5,7 @@ import re
 from threading import BoundedSemaphore
 
 from .models import clean_text
-from .recommendations import SearchSettings, SearchUnavailable, recommend
+from .recommendations import LUCKY_QUERY, SearchSettings, SearchUnavailable, recommend
 
 
 STATIC = Path(__file__).resolve().parent / "static"
@@ -24,7 +24,8 @@ SETTINGS = SearchSettings.load()
 HEADERS = [
     ("X-Content-Type-Options", "nosniff"),
     ("Referrer-Policy", "no-referrer"),
-    ("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"),
+    ("Content-Security-Policy", "default-src 'self'; img-src 'self' https:; frame-ancestors 'none'; "
+     "base-uri 'none'; form-action 'self'"),
 ]
 
 
@@ -61,10 +62,18 @@ def handle_search(environ, start_response):
         return send_json(start_response, HTTPStatus.REQUEST_ENTITY_TOO_LARGE, {"error": "The search is too long."})
     try:
         payload = json.loads(environ["wsgi.input"].read(length)) if length > 0 else {}
-        raw_query = payload.get("query") if isinstance(payload, dict) else None
-        query = clean_text(raw_query) if isinstance(raw_query, str) else ""
     except ValueError:
-        query = ""
+        payload = None
+    if not isinstance(payload, dict):
+        return send_json(start_response, HTTPStatus.BAD_REQUEST, {"error": "Send a JSON shopping query."})
+    mode = payload.get("mode", "recommended")
+    if mode not in ("recommended", "cheapest"):
+        return send_json(start_response, HTTPStatus.BAD_REQUEST, {"error": "Choose a valid search mode."})
+    raw_query = payload.get("query", "")
+    cheapest = mode == "cheapest"
+    query = clean_text(raw_query) if isinstance(raw_query, str) else ""
+    if cheapest and isinstance(raw_query, str) and not query:
+        query = LUCKY_QUERY
     if not 3 <= len(query) <= 360:
         return send_json(start_response, HTTPStatus.BAD_REQUEST,
                          {"error": "Describe what you’re shopping for in 3 to 360 characters."})
@@ -73,7 +82,7 @@ def handle_search(environ, start_response):
         return send_json(start_response, HTTPStatus.SERVICE_UNAVAILABLE,
                          {"error": "Product search is busy. Try again in a moment."})
     try:
-        products = recommend(query, SETTINGS)
+        products = recommend(query, SETTINGS, cheapest=cheapest)
     except SearchUnavailable as error:
         return send_json(start_response, HTTPStatus.SERVICE_UNAVAILABLE, {"error": str(error)})
     finally:
@@ -91,8 +100,9 @@ def application(environ, start_response):
                          headers=[("Allow", "GET, HEAD")])
 
     head = method == "HEAD"
-    if path == "/":
-        return send(start_response, HTTPStatus.OK, (STATIC / "index.html").read_bytes(),
+    if path in ("/", "/about", "/about/"):
+        page = "index.html" if path == "/" else "about.html"
+        return send(start_response, HTTPStatus.OK, (STATIC / page).read_bytes(),
                     "text/html; charset=utf-8", head=head)
     if path.startswith("/assets/"):
         name = path.removeprefix("/assets/")

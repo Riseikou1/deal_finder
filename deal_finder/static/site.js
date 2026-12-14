@@ -3,6 +3,8 @@
 const form = document.querySelector("#shopping-form");
 const queryInput = document.querySelector("#shopping-query");
 const searchLabel = document.querySelector("#search-label");
+const luckyButton = document.querySelector("#lucky-button");
+const luckyLabel = document.querySelector("#lucky-label");
 const results = document.querySelector("#search-results");
 const resultsTitle = document.querySelector("#results-title");
 const resultQuery = document.querySelector("#result-query");
@@ -40,18 +42,20 @@ function icon(name) {
   return svg;
 }
 
-function isListing(item) {
-  if (!item || typeof item.url !== "string" || typeof item.product !== "string" ||
-      typeof item.retailer !== "string" || typeof item.reason !== "string" ||
-      !Number.isSafeInteger(item.price_cents) || item.price_cents <= 0) {
-    return false;
-  }
+function httpsUrl(value) {
+  if (typeof value !== "string") return null;
   try {
-    const url = new URL(item.url);
-    return url.protocol === "https:" && !url.username && !url.password;
+    const url = new URL(value);
+    return url.protocol === "https:" && !url.username && !url.password ? url.href : null;
   } catch {
-    return false;
+    return null;
   }
+}
+
+function isListing(item) {
+  return item && typeof item.product === "string" && typeof item.retailer === "string" &&
+    typeof item.reason === "string" && Number.isSafeInteger(item.price_cents) &&
+    item.price_cents > 0 && Boolean(httpsUrl(item.url));
 }
 
 function loadSaved() {
@@ -99,6 +103,17 @@ function toggleSaved(item, fromDialog, button) {
 
 function productCard(item, fromDialog = false) {
   const card = element("article", "product-card");
+  const photoUrl = httpsUrl(item.image_url);
+  if (photoUrl) {
+    const photo = element("img", "product-photo");
+    photo.alt = "";
+    photo.loading = "lazy";
+    photo.decoding = "async";
+    photo.referrerPolicy = "no-referrer";
+    photo.addEventListener("error", () => photo.remove(), { once: true });
+    photo.src = photoUrl;
+    card.append(photo);
+  }
   const top = element("div", "product-top");
   top.append(element("span", "product-seller", item.retailer));
   const bookmark = element("button", "icon-button");
@@ -111,7 +126,7 @@ function productCard(item, fromDialog = false) {
   top.append(bookmark);
 
   const footer = element("div", "product-footer");
-  const link = element("a", "store-link", "View at store");
+  const link = element("a", "store-link", item.retailer === "Amazon" ? "View on Amazon" : "View listing");
   link.href = item.url;
   link.target = "_blank";
   link.rel = "noopener noreferrer";
@@ -155,22 +170,27 @@ function showStatus(message, { loading = false, action, onAction } = {}) {
   }
 }
 
-async function search(query) {
-  if (activeSearch?.query === query) return;
+async function search(query, mode) {
+  if (activeSearch?.query === query && activeSearch.mode === mode) return;
   activeSearch?.controller.abort();
 
+  const cheapest = mode === "cheapest";
   const controller = new AbortController();
-  activeSearch = { query, controller };
+  activeSearch = { query, mode, controller };
   const timeout = setTimeout(() => controller.abort(), 85000);
+  const retry = { action: "Try again", onAction: () => search(query, mode) };
 
   results.hidden = false;
-  resultQuery.textContent = query;
+  resultsTitle.textContent = cheapest ? "Lowest price we found" : "Your picks";
+  resultQuery.textContent = query || "Everyday items";
   resultGrid.replaceChildren();
+  resultGrid.classList.toggle("result-grid-lucky", cheapest);
   sortSelect.value = "recommended";
   sortControl.hidden = true;
   priceNote.hidden = true;
-  searchLabel.textContent = "Searching…";
-  showStatus("Looking for products that fit your request…", { loading: true });
+  searchLabel.textContent = cheapest ? "Find my picks" : "Searching…";
+  luckyLabel.textContent = cheapest ? "Checking prices…" : "I’m feeling lucky";
+  showStatus(cheapest ? "Comparing prices for the cheapest match…" : "Looking for products that fit your request…", { loading: true });
   resultsTitle.focus({ preventScroll: true });
   results.scrollIntoView({ block: "start" });
 
@@ -178,14 +198,14 @@ async function search(query) {
     const response = await fetch("/api/recommend", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ query }),
+      body: JSON.stringify({ query, mode }),
       signal: controller.signal,
     });
     const data = await response.json();
     if (activeSearch?.controller !== controller) return;
     if (!response.ok) {
       const message = typeof data.error === "string" ? data.error : "Search is temporarily unavailable.";
-      showStatus(message, { action: "Try again", onAction: () => search(query) });
+      showStatus(message, retry);
       return;
     }
     if (!Array.isArray(data.recommendations)) throw new Error("Invalid recommendations");
@@ -208,12 +228,13 @@ async function search(query) {
     const message = controller.signal.aborted
       ? "This search took too long."
       : "We couldn’t reach product search.";
-    showStatus(message, { action: "Try again", onAction: () => search(query) });
+    showStatus(message, retry);
   } finally {
     clearTimeout(timeout);
     if (activeSearch?.controller === controller) {
       activeSearch = undefined;
       searchLabel.textContent = "Find my picks";
+      luckyLabel.textContent = "I’m feeling lucky";
     }
   }
 }
@@ -221,12 +242,13 @@ async function search(query) {
 form.addEventListener("submit", (event) => {
   event.preventDefault();
   const query = queryInput.value.trim();
-  if (query.length < 3) {
+  const mode = event.submitter === luckyButton ? "cheapest" : "recommended";
+  if (query.length < 3 && !(mode === "cheapest" && query.length === 0)) {
     queryInput.setCustomValidity("Enter at least three characters to describe what you’re shopping for.");
     queryInput.reportValidity();
     return;
   }
-  search(query);
+  search(query, mode);
 });
 queryInput.addEventListener("input", () => queryInput.setCustomValidity(""));
 document.querySelectorAll("[data-query]").forEach((button) => {
@@ -236,12 +258,9 @@ document.querySelectorAll("[data-query]").forEach((button) => {
     form.requestSubmit();
   });
 });
-document.querySelectorAll("[data-open-dialog]").forEach((button) => {
-  button.addEventListener("click", () => {
-    const dialog = document.getElementById(button.dataset.openDialog);
-    if (dialog === savedDialog) renderSaved();
-    dialog.showModal();
-  });
+document.querySelector(".saved-trigger").addEventListener("click", () => {
+  renderSaved();
+  savedDialog.showModal();
 });
 sortSelect.addEventListener("change", renderResults);
 window.addEventListener("storage", (event) => {
