@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "python",
+  "functions": {
+    "deal_finder/web.py": {
+      "includeFiles": "deal_finder/static/**",
+      "excludeFiles": ".env*",
+      "maxDuration": 90
+    }
+  }
+}

@@ -22,4 +22,6 @@ Search uses live listings. The application uses no catalog files or database. Th
 
 ## Deployment
 
-The built-in server is for local development. To host the website, run the WSGI entry point `deal_finder.web:application` with a production WSGI server, set `OPENAI_API_KEY` in the hosting environment, and serve it over HTTPS. The server needs outbound HTTPS access to `api.openai.com`.
+On Vercel, import the repository with the **Python** framework preset and the repository root (`./`). Leave the install command, build command, and output directory at their defaults. The checked-in configuration points Vercel at the WSGI app and includes its static assets. Add `OPENAI_API_KEY` under **Environment Variables** for Production and for Preview if you want search to work on preview deployments. [Vercel Python runtime](https://vercel.com/docs/functions/runtimes/python)
+
+For other hosts, serve the WSGI entry point `deal_finder.web:application` over HTTPS with a production WSGI server. The server needs `OPENAI_API_KEY` in its environment and outbound HTTPS access to `api.openai.com`.
