@@ -229,7 +229,7 @@ h1, h2, h3, p { margin: 0; }
   border-radius: 12px;
   background: var(--white);
 }
-.product-top, .product-footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.product-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .product-photo {
   display: block;
   width: 100%;
@@ -244,8 +244,23 @@ h1, h2, h3, p { margin: 0; }
 .product-seller { color: var(--olive-dark); font-size: 12px; font-weight: 750; overflow-wrap: anywhere; }
 .product-card h3 { font: 525 26px/1.02 var(--serif); letter-spacing: -.033em; overflow-wrap: anywhere; }
 .product-card p { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
-.product-footer { margin-top: auto; padding-top: 3px; }
-.product-price { color: var(--olive-dark); font-size: 18px; font-weight: 770; }
+.product-pricing { margin-top: auto; padding-top: 6px; }
+.product-prices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.product-prices > div { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--page); }
+.product-prices dt { color: var(--muted); font-size: 11px; font-weight: 650; }
+.product-prices dd { margin: 2px 0 0; line-height: 1.25; overflow-wrap: anywhere; }
+.product-price, .estimated-price { font-size: 18px; font-weight: 770; font-variant-numeric: tabular-nums; }
+.product-price { color: var(--olive-dark); }
+.estimated-price { color: var(--ink); }
+.estimate-unavailable { color: var(--muted); font-size: 13px; }
+.product-card .price-difference { margin-top: 6px; font-size: 12px; font-weight: 700; }
+.product-card .below-estimate { width: fit-content; padding: 2px 7px; border-radius: 6px; background: var(--olive-wash); color: var(--olive-dark); }
+.price-evidence { margin-top: 4px; color: var(--muted); font-size: 12px; }
+.price-evidence summary { width: fit-content; cursor: pointer; }
+.price-evidence ul { display: grid; gap: 4px; margin: 4px 0 0; padding: 0; list-style: none; }
+.price-evidence li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.price-evidence a { color: var(--olive-dark); text-decoration: underline; overflow-wrap: anywhere; }
+.product-footer { display: flex; justify-content: flex-end; padding-top: 3px; }
 .store-link { display: inline-flex; align-items: center; gap: 4px; padding: 8px 9px; border-radius: 7px; background: var(--olive-wash); color: var(--olive-dark); font-size: 12px; font-weight: 750; white-space: nowrap; }
 .store-link:hover { background: #e1e8da; }
 .store-link .icon { width: 14px; height: 14px; }

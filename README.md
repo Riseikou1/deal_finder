@@ -8,7 +8,7 @@ Deal Finder helps you compare products from U.S. retailers. Describe what you ne
 
 - **Find my picks** returns up to six products ranked by how well they fit your request. Include a budget or a must-have feature for a more useful shortlist.
 - **I’m feeling lucky** finds the lowest-priced qualifying listing the search returns. With an empty search box, it looks for a low-priced everyday item.
-- **Compare and save** lets you sort by price, open the original store listing, and bookmark products in your browser. Product photos appear when they can be matched to the same listing.
+- **Compare and save** shows the store’s listed price next to an estimated price when comparable listings are available. You can sort by listed price, open the original store listing, and bookmark products in your browser. Product photos appear when they can be matched to the same listing.
 
 ## Quick start
 
@@ -36,6 +36,8 @@ Deal Finder uses OpenAI web search to check Amazon US and other relevant stores 
 
 Prices are in USD before tax and shipping. Open the store link to confirm the current price, stock, and exact model before buying. Search uses live listings without a local catalog or database. Bookmarks are stored in the browser.
 
+The estimated price uses the median of observed prices for the same model, variant, and condition at two or more other stores. The card shows the difference from the listed price and links to the comparison listings. When there aren’t enough comparisons, the estimate is marked unavailable.
+
 ## Deploy to Vercel
 
 Import the Git repository using these project settings.
@@ -59,7 +61,7 @@ For other hosts, serve `deal_finder.web:application` over HTTPS with a productio
 | [deal_finder/web.py](deal_finder/web.py) | WSGI application and request routing |
 | [deal_finder/recommendations.py](deal_finder/recommendations.py) | Web search, source checks, and product selection |
 
-The frontend sends JSON to `POST /api/recommend` with a `query` and an optional `mode` of `recommended` or `cheapest`. The response contains a `recommendations` array with listing URLs, prices in integer cents, and image URLs when available.
+The frontend sends JSON to `POST /api/recommend` with a `query` and an optional `mode` of `recommended` or `cheapest`. Each item in the `recommendations` array includes a listing URL and `price_cents`. When there’s enough comparison data, `estimated_price_cents` contains the estimate and `price_comparisons` contains the source URLs and prices.
 
 ## License
 

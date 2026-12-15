@@ -101,6 +101,56 @@ function toggleSaved(item, fromDialog, button) {
   }
 }
 
+function appendPrice(prices, label, value, className) {
+  const price = element("div");
+  price.append(element("dt", null, label), element("dd", className, value));
+  prices.append(price);
+}
+
+function productPricing(item) {
+  const pricing = element("div", "product-pricing");
+  const prices = element("dl", "product-prices");
+  const estimate = item.estimated_price_cents;
+  const hasEstimate = Number.isSafeInteger(estimate) && estimate > 0;
+  appendPrice(prices, "Listed price", currency.format(item.price_cents / 100), "product-price");
+  appendPrice(prices, "Estimated price", hasEstimate ? currency.format(estimate / 100) : "Unavailable",
+    hasEstimate ? "estimated-price" : "estimate-unavailable");
+  pricing.append(prices);
+  if (!hasEstimate) return pricing;
+
+  const difference = estimate - item.price_cents;
+  const amount = currency.format(Math.abs(difference) / 100);
+  let description = "Matches estimate";
+  if (difference > 0) description = amount + " below estimate";
+  if (difference < 0) description = amount + " above estimate";
+  const comparison = element("p", "price-difference", description);
+  if (difference > 0) comparison.classList.add("below-estimate");
+  pricing.append(comparison);
+
+  if (!Array.isArray(item.price_comparisons)) return pricing;
+  const sources = element("ul");
+  for (const quote of item.price_comparisons) {
+    const url = httpsUrl(quote?.url);
+    if (!url || !Number.isSafeInteger(quote.price_cents) || quote.price_cents <= 0) continue;
+    const host = new URL(url).hostname.replace(/^www\./, "");
+    const source = element("li");
+    const link = element("a", null, host);
+    link.href = url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.setAttribute("aria-label", host + " comparable listing (opens in a new tab)");
+    source.append(link, element("span", null, currency.format(quote.price_cents / 100)));
+    sources.append(source);
+  }
+  if (sources.childElementCount) {
+    const evidence = element("details", "price-evidence");
+    const label = sources.childElementCount === 1 ? " comparable listing" : " comparable listings";
+    evidence.append(element("summary", null, sources.childElementCount + label), sources);
+    pricing.append(evidence);
+  }
+  return pricing;
+}
+
 function productCard(item, fromDialog = false) {
   const card = element("article", "product-card");
   const photoUrl = httpsUrl(item.image_url);
@@ -132,9 +182,9 @@ function productCard(item, fromDialog = false) {
   link.rel = "noopener noreferrer";
   link.setAttribute("aria-label", "View " + item.product + " at " + item.retailer + " (opens in a new tab)");
   link.append(icon("external"));
-  footer.append(element("span", "product-price", currency.format(item.price_cents / 100)), link);
+  footer.append(link);
 
-  card.append(top, element("h3", null, item.product), element("p", null, item.reason), footer);
+  card.append(top, element("h3", null, item.product), element("p", null, item.reason), productPricing(item), footer);
   return card;
 }
 
