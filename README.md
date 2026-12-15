@@ -6,9 +6,10 @@ Deal Finder helps you compare products from U.S. retailers. Describe what you ne
 
 ## What you can do
 
-- **Find my picks** returns up to six products ranked by how well they fit your request. Include a budget or a must-have feature for a more useful shortlist.
+- **Find my picks** reserves up to two slots for in-budget matches, then ranks the remaining slots by predicted price minus listed price. Above-budget matches are labeled on the cards.
 - **I’m feeling lucky** finds the lowest-priced qualifying listing the search returns. With an empty search box, it looks for a low-priced everyday item.
-- **Compare and save** shows the store’s listed price next to an estimated price when comparable listings are available. You can sort by listed price, open the original store listing, and bookmark products in your browser. Product photos appear when they can be matched to the same listing.
+- **Compare and save** shows listed and predicted prices for every pick, with a shared-scale chart and links to the comparable prices when available.
+- **Browse categories** offers 16 starting points across electronics, home, fitness, pets, and more. The search box accepts shopping requests across categories.
 
 ## Quick start
 
@@ -32,11 +33,11 @@ Use `--port 8080` to change the local port. Optionally set `OPENAI_MODEL` to a R
 
 ## Where the listings come from
 
-Deal Finder uses OpenAI web search to check Amazon US and other relevant stores or manufacturers. Depending on the product, results may also come from Walmart, Target, Best Buy, or a brand’s own store. The server checks each listing URL against its search sources and filters results that exceed an explicit dollar limit. [OpenAI web search documentation](https://developers.openai.com/api/docs/guides/tools-web-search)
+Deal Finder uses OpenAI web search to check Amazon US and other relevant stores or manufacturers. Depending on the product, results may also come from Walmart, Target, Best Buy, or a brand’s own store. The server checks each product URL against its search sources. A budget is a target for regular search and a ceiling for I’m feeling lucky. [OpenAI web search documentation](https://developers.openai.com/api/docs/guides/tools-web-search)
 
 Prices are in USD before tax and shipping. Open the store link to confirm the current price, stock, and exact model before buying. Search uses live listings without a local catalog or database. Bookmarks are stored in the browser.
 
-The estimated price uses the median of observed prices for the same model, variant, and condition at two or more other stores. The card shows the difference from the listed price and links to the comparison listings. When there aren’t enough comparisons, the estimate is marked unavailable.
+The predicted price uses the median of comparable offers for the same model, variant, quantity, and condition. When there’s less evidence, the app uses a single comparable offer or a labeled model estimate. With limited information, the listed price serves as a zero-gap baseline. The methodology and ranking rules are documented on the [About page](deal_finder/static/about.html).
 
 ## Deploy to Vercel
 
@@ -61,7 +62,7 @@ For other hosts, serve `deal_finder.web:application` over HTTPS with a productio
 | [deal_finder/web.py](deal_finder/web.py) | WSGI application and request routing |
 | [deal_finder/recommendations.py](deal_finder/recommendations.py) | Web search, source checks, and product selection |
 
-The frontend sends JSON to `POST /api/recommend` with a `query` and an optional `mode` of `recommended` or `cheapest`. Each item in the `recommendations` array includes a listing URL and `price_cents`. When there’s enough comparison data, `estimated_price_cents` contains the estimate and `price_comparisons` contains the source URLs and prices.
+The frontend sends JSON to `POST /api/recommend` with a `query` and an optional `mode` of `recommended` or `cheapest`. Each recommendation includes the listing URL, `price_cents`, `estimated_price_cents`, `estimate_basis`, and `price_gap_cents`. The gap is predicted price minus listed price. `price_comparisons` contains the available evidence, and `within_budget` indicates how a pick compares with an explicit budget.
 
 ## License
 

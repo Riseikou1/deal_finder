@@ -47,6 +47,7 @@
       </a>
       <nav class="site-nav" aria-label="Main navigation">
         <a class="discover-link" href="#discover" aria-current="page">Discover</a>
+        <a class="categories-link" href="#browse-categories">Categories</a>
         <a href="/about">About</a>
       </nav>
       <button class="saved-trigger" type="button">
@@ -67,7 +68,7 @@
           <svg class="icon" aria-hidden="true"><use href="#icon-sparkle"></use></svg> U.S. STORES <span aria-hidden="true">·</span> PRICES IN USD
         </div>
         <h1 id="hero-title">Good finds.<br><em>Better buys.</em></h1>
-        <p class="hero-description">Tell us what you’re looking for. We’ll find products that fit your needs and budget.</p>
+        <p class="hero-description">Tell us what you’re shopping for. Compare picks within your budget and see which listings are priced furthest below their predictions.</p>
         <div class="search-row">
           <form id="shopping-form" class="search-form" action="/api/recommend" method="post">
             <label class="sr-only" for="shopping-query">What are you shopping for?</label>
@@ -100,11 +101,13 @@
         <div>
           <h2 id="results-title" tabindex="-1">Your picks</h2>
           <p id="result-query"></p>
+          <p class="result-policy" id="result-policy" hidden></p>
         </div>
         <label class="sort-control" id="sort-control" hidden>
           <span class="sr-only">Sort recommendations</span>
           <select id="result-sort">
-            <option value="recommended">Recommended</option>
+            <option value="recommended">Recommended order</option>
+            <option value="value">Largest price gap</option>
             <option value="price-low">Price: low to high</option>
             <option value="price-high">Price: high to low</option>
           </select>
@@ -112,15 +115,29 @@
         </label>
       </div>
       <div id="search-status" class="search-notice" role="status" aria-live="polite" hidden></div>
+      <details class="price-chart" id="price-chart" open hidden>
+        <summary>
+          <span>Price comparison</span>
+          <svg class="icon" aria-hidden="true"><use href="#icon-chevron"></use></svg>
+        </summary>
+        <div class="chart-body">
+          <div class="chart-legend">
+            <span><i class="chart-swatch" aria-hidden="true"></i>Listed</span>
+            <span><i class="chart-swatch chart-swatch-predicted" aria-hidden="true"></i>Predicted</span>
+            <span class="chart-axis" id="chart-scale"></span>
+          </div>
+          <ul class="chart-list" id="price-chart-list"></ul>
+        </div>
+      </details>
       <div class="result-grid" id="result-grid"></div>
-      <p class="price-note" id="price-note" hidden>Estimates use comparable listings from other stores. Check the store for current pricing, shipping, and availability.</p>
+      <p class="price-note" id="price-note" hidden>Prices in USD before tax and shipping. Check the retailer for the current price and availability. <a href="/about#price-method">How predictions are made</a></p>
     </section>
 
-    <section class="categories section-block" aria-labelledby="categories-title">
+    <section class="categories section-block" id="browse-categories" aria-labelledby="categories-title">
       <div class="section-header">
         <div>
           <h2 id="categories-title">Explore by category</h2>
-          <p>Pick a category to get a shortlist for what you need.</p>
+          <p>Start with a category or describe any product in the search box.</p>
         </div>
       </div>
       <div class="category-grid">
@@ -151,6 +168,57 @@
             <span><strong>Travel &amp; outdoors</strong><span class="category-description">Carry-on travel backpacks</span></span>
             <span class="round-arrow"><svg class="icon" aria-hidden="true"><use href="#icon-arrow"></use></svg></span>
           </span>
+        </button>
+      </div>
+      <h3 class="directory-heading">More categories</h3>
+      <div class="category-directory">
+        <button type="button" data-query="Portable productivity laptops with long battery life">
+          <span><strong>Computers</strong><small>Laptops &amp; monitors</small></span>
+          <svg class="icon" aria-hidden="true"><use href="#icon-arrow"></use></svg>
+        </button>
+        <button type="button" data-query="Unlocked smartphones with good battery life and camera quality">
+          <span><strong>Phones &amp; tablets</strong><small>Unlocked phones &amp; accessories</small></span>
+          <svg class="icon" aria-hidden="true"><use href="#icon-arrow"></use></svg>
+        </button>
+        <button type="button" data-query="55-inch 4K TVs with good contrast for movies and sports">
+          <span><strong>TV &amp; entertainment</strong><small>TVs, streaming &amp; soundbars</small></span>
+          <svg class="icon" aria-hidden="true"><use href="#icon-arrow"></use></svg>
+        </button>
+        <button type="button" data-query="Comfortable wireless gaming headsets for PC">
+          <span><strong>Gaming</strong><small>Headsets, consoles &amp; controllers</small></span>
+          <svg class="icon" aria-hidden="true"><use href="#icon-arrow"></use></svg>
+        </button>
+        <button type="button" data-query="Lightweight beginner mirrorless cameras for travel photography">
+          <span><strong>Cameras</strong><small>Photo &amp; video gear</small></span>
+          <svg class="icon" aria-hidden="true"><use href="#icon-arrow"></use></svg>
+        </button>
+        <button type="button" data-query="Compact cordless stick vacuums for hardwood floors">
+          <span><strong>Appliances</strong><small>Cleaning &amp; small appliances</small></span>
+          <svg class="icon" aria-hidden="true"><use href="#icon-arrow"></use></svg>
+        </button>
+        <button type="button" data-query="Compact ergonomic office chairs for a small home office">
+          <span><strong>Furniture</strong><small>Chairs, tables &amp; storage</small></span>
+          <svg class="icon" aria-hidden="true"><use href="#icon-arrow"></use></svg>
+        </button>
+        <button type="button" data-query="Cordless drill kits for everyday home repairs">
+          <span><strong>Home improvement</strong><small>Tools, hardware &amp; lighting</small></span>
+          <svg class="icon" aria-hidden="true"><use href="#icon-arrow"></use></svg>
+        </button>
+        <button type="button" data-query="Adjustable dumbbell sets for home workouts with limited space">
+          <span><strong>Sports &amp; fitness</strong><small>Training gear &amp; equipment</small></span>
+          <svg class="icon" aria-hidden="true"><use href="#icon-arrow"></use></svg>
+        </button>
+        <button type="button" data-query="Comfortable women's walking shoes for all-day wear">
+          <span><strong>Clothing &amp; footwear</strong><small>Everyday apparel &amp; shoes</small></span>
+          <svg class="icon" aria-hidden="true"><use href="#icon-arrow"></use></svg>
+        </button>
+        <button type="button" data-query="Quiet automatic feeders for cats with scheduled portions">
+          <span><strong>Pet supplies</strong><small>Feeders, carriers &amp; accessories</small></span>
+          <svg class="icon" aria-hidden="true"><use href="#icon-arrow"></use></svg>
+        </button>
+        <button type="button" data-query="Family board games for four players with short setup times">
+          <span><strong>Toys &amp; hobbies</strong><small>Games, crafts &amp; collectibles</small></span>
+          <svg class="icon" aria-hidden="true"><use href="#icon-arrow"></use></svg>
         </button>
       </div>
     </section>

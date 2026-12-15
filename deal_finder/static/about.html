@@ -19,6 +19,7 @@
       </a>
       <nav class="site-nav" aria-label="Main navigation">
         <a class="discover-link" href="/">Discover</a>
+        <a class="categories-link" href="/#browse-categories">Categories</a>
         <a href="/about" aria-current="page">About</a>
       </nav>
     </div>
@@ -28,7 +29,7 @@
     <section class="about-hero" aria-labelledby="about-title">
       <div>
         <h1 id="about-title">How Deal Finder <em>works.</em></h1>
-        <p>Tell us what you want to buy. We search live listings from U.S. stores and show you a shortlist you can compare or shop directly.</p>
+        <p>Deal Finder turns a shopping request into a shortlist with current listings, price predictions, and the reasoning behind each pick.</p>
         <a class="primary-button" href="/#shopping-query">Start a search <span aria-hidden="true">→</span></a>
       </div>
       <div class="about-example">
@@ -37,22 +38,49 @@
       </div>
     </section>
 
-    <div class="about-details section-block">
+    <div class="section-header section-block">
+      <h2>From search to shortlist</h2>
+    </div>
+    <div class="about-details">
+      <section aria-labelledby="request-title">
+        <h2 id="request-title">Read your request</h2>
+        <p>Describe the item in your own words or start from a category. We use your requirements to look for matching products, including the model, condition, features, and what you plan to use it for. An explicit dollar budget gives us a target for the first picks.</p>
+      </section>
       <section aria-labelledby="sources-title">
-        <h2 id="sources-title">Where we look</h2>
-        <p>We use OpenAI web search to look up listings when you search. We check Amazon US alongside relevant stores such as Walmart, Target, and Best Buy, as well as manufacturers that sell directly. The stores you see depend on what you’re shopping for and where we find a priced match.</p>
+        <h2 id="sources-title">Find the listings</h2>
+        <p>OpenAI web search looks for individual product pages with listed prices in USD. We check Amazon US alongside relevant U.S. retailers and manufacturers. We keep listings with URLs found in the search sources, remove duplicate picks, and show photos when we can match them to the same listing.</p>
       </section>
       <section aria-labelledby="rank-title">
-        <h2 id="rank-title">How we pick products</h2>
-        <p>“Find my picks” uses your product type, budget, and must-have features to rank up to six matches. The listed price is what the store showed when we searched. The estimate uses the median of prices we find for the same model, variant, and condition at two or more other stores. Open the comparison links to see the prices behind the estimate.</p>
+        <h2 id="rank-title">Rank and label the picks</h2>
+        <p>Find my picks reserves the first one or two slots for matches within your budget when available. The rest are ordered by the dollar gap between the predicted price and the listed price. That can include more picks within budget or clearly labeled options above it. Without a budget, the full shortlist is ranked by that gap.</p>
+        <p>For example, a $180 listing with a $240 prediction has a $60 gap. It can appear after the budget picks even when your target is $150.</p>
       </section>
+      <section aria-labelledby="chart-title">
+        <h2 id="chart-title">Compare the results</h2>
+        <p>The chart plots listed and predicted prices on the same scale in USD. Select a product name to jump to its card, or use the sort menu to compare by listed price or largest gap. Each card includes why the item fits, how the price was predicted, and a link to the retailer.</p>
+      </section>
+    </div>
+
+    <section class="about-method section-block" id="price-method" aria-labelledby="method-title">
+      <h2 id="method-title">How we predict prices</h2>
+      <p>We look for current prices for the same model, variant, package quantity, and condition at other stores. Each card shows a dollar prediction and tells you what evidence was available.</p>
+      <dl class="method-list">
+        <div><dt>Two or three comparable listings</dt><dd>We use the median of the qualifying store prices. The card links to each source so you can see the individual prices.</dd></div>
+        <div><dt>One comparable listing</dt><dd>We use that listing’s price and mark the evidence as limited.</dd></div>
+        <div><dt>Model estimate</dt><dd>When exact comparisons are unavailable, we use a model estimate of the product’s typical selling price and label it as limited evidence.</dd></div>
+        <div><dt>Listed-price baseline</dt><dd>When there’s too little information for a model estimate, we use the listed price as the baseline. This gives the listing a zero gap.</dd></div>
+      </dl>
+      <p>A positive gap means the listing is below its prediction. The prediction reflects the available comparison data and should be read alongside the evidence label.</p>
+    </section>
+
+    <div class="about-details section-block">
       <section aria-labelledby="lucky-title">
-        <h2 id="lucky-title">What “lucky” does</h2>
-        <p>“I’m feeling lucky” brings back the lowest-priced match we find for your request. With the search box empty, it looks for a low-priced everyday item. The price is for the item itself, so check the store for shipping and tax.</p>
+        <h2 id="lucky-title">Find the lowest listed price</h2>
+        <p>I’m feeling lucky picks the cheapest matching listing we found and follows any explicit budget limit. With an empty search, it looks for a low-priced everyday item.</p>
       </section>
       <section aria-labelledby="save-title">
         <h2 id="save-title">Save or visit the store</h2>
-        <p>Open the store link to confirm the exact model, stock, and checkout price. Use the bookmark to keep a pick in this browser. Prices shown on saved picks are from the original search, so open the listing again before buying.</p>
+        <p>Use the bookmark to keep the product and its prices from that search in this browser. Listed and predicted prices are in USD before tax and shipping. Open the retailer’s listing to check stock, the exact variant, and the current checkout price.</p>
       </section>
     </div>
   </main>

@@ -8,7 +8,11 @@ const luckyLabel = document.querySelector("#lucky-label");
 const results = document.querySelector("#search-results");
 const resultsTitle = document.querySelector("#results-title");
 const resultQuery = document.querySelector("#result-query");
+const resultPolicy = document.querySelector("#result-policy");
 const searchStatus = document.querySelector("#search-status");
+const chartPanel = document.querySelector("#price-chart");
+const chartList = document.querySelector("#price-chart-list");
+const chartScale = document.querySelector("#chart-scale");
 const resultGrid = document.querySelector("#result-grid");
 const priceNote = document.querySelector("#price-note");
 const sortControl = document.querySelector("#sort-control");
@@ -52,10 +56,13 @@ function httpsUrl(value) {
   }
 }
 
+function positiveCents(value) {
+  return Number.isSafeInteger(value) && value > 0;
+}
+
 function isListing(item) {
   return item && typeof item.product === "string" && typeof item.retailer === "string" &&
-    typeof item.reason === "string" && Number.isSafeInteger(item.price_cents) &&
-    item.price_cents > 0 && Boolean(httpsUrl(item.url));
+    typeof item.reason === "string" && positiveCents(item.price_cents) && Boolean(httpsUrl(item.url));
 }
 
 function loadSaved() {
@@ -107,31 +114,40 @@ function appendPrice(prices, label, value, className) {
   prices.append(price);
 }
 
+function predictedPrice(item) {
+  const estimate = item.estimated_price_cents;
+  return positiveCents(estimate) ? estimate : item.price_cents;
+}
+
 function productPricing(item) {
   const pricing = element("div", "product-pricing");
   const prices = element("dl", "product-prices");
-  const estimate = item.estimated_price_cents;
-  const hasEstimate = Number.isSafeInteger(estimate) && estimate > 0;
+  const estimate = predictedPrice(item);
   appendPrice(prices, "Listed price", currency.format(item.price_cents / 100), "product-price");
-  appendPrice(prices, "Estimated price", hasEstimate ? currency.format(estimate / 100) : "Unavailable",
-    hasEstimate ? "estimated-price" : "estimate-unavailable");
+  appendPrice(prices, "Predicted price", currency.format(estimate / 100), "estimated-price");
   pricing.append(prices);
-  if (!hasEstimate) return pricing;
+  if (item.estimate_basis === "listed_price" || !positiveCents(item.estimated_price_cents)) {
+    pricing.append(element("p", "estimate-source", "Listed-price baseline · limited evidence"));
+    return pricing;
+  }
 
   const difference = estimate - item.price_cents;
   const amount = currency.format(Math.abs(difference) / 100);
-  let description = "Matches estimate";
-  if (difference > 0) description = amount + " below estimate";
-  if (difference < 0) description = amount + " above estimate";
+  let description = "Matches prediction";
+  if (difference > 0) description = amount + " below prediction";
+  if (difference < 0) description = amount + " above prediction";
   const comparison = element("p", "price-difference", description);
   if (difference > 0) comparison.classList.add("below-estimate");
   pricing.append(comparison);
+  if (item.estimate_basis === "model") {
+    pricing.append(element("p", "estimate-source", "Model estimate · limited evidence"));
+  }
 
   if (!Array.isArray(item.price_comparisons)) return pricing;
   const sources = element("ul");
   for (const quote of item.price_comparisons) {
     const url = httpsUrl(quote?.url);
-    if (!url || !Number.isSafeInteger(quote.price_cents) || quote.price_cents <= 0) continue;
+    if (!url || !positiveCents(quote.price_cents)) continue;
     const host = new URL(url).hostname.replace(/^www\./, "");
     const source = element("li");
     const link = element("a", null, host);
@@ -144,8 +160,9 @@ function productPricing(item) {
   }
   if (sources.childElementCount) {
     const evidence = element("details", "price-evidence");
-    const label = sources.childElementCount === 1 ? " comparable listing" : " comparable listings";
-    evidence.append(element("summary", null, sources.childElementCount + label), sources);
+    const label = sources.childElementCount === 1 ? "1 comparable listing · limited evidence" :
+      sources.childElementCount + " comparable listings";
+    evidence.append(element("summary", null, label), sources);
     pricing.append(evidence);
   }
   return pricing;
@@ -165,7 +182,13 @@ function productCard(item, fromDialog = false) {
     card.append(photo);
   }
   const top = element("div", "product-top");
-  top.append(element("span", "product-seller", item.retailer));
+  const labels = element("div", "product-labels");
+  labels.append(element("span", "product-seller", item.retailer));
+  if (!fromDialog && typeof item.within_budget === "boolean") {
+    const status = item.budget_pick ? "Budget pick" : item.within_budget ? "Within budget" : "Over budget";
+    labels.append(element("span", item.within_budget ? "budget-badge" : "budget-badge over-budget", status));
+  }
+  top.append(labels);
   const bookmark = element("button", "icon-button");
   bookmark.type = "button";
   bookmark.dataset.productUrl = item.url;
@@ -195,11 +218,60 @@ function renderSaved() {
   }
 }
 
+function chartBar(label, kind, price, maximum) {
+  const line = element("div", "chart-bar");
+  const meter = element("meter", "chart-meter chart-meter-" + kind);
+  meter.max = maximum;
+  meter.value = price;
+  meter.setAttribute("aria-hidden", "true");
+  const amount = element("span", "chart-amount");
+  amount.append(element("span", "sr-only", label + " "), currency.format(price / 100));
+  line.append(meter, amount);
+  return line;
+}
+
+function renderPriceChart(items) {
+  const highestPrice = Math.max(...items.map((item) => Math.max(item.price_cents, predictedPrice(item))));
+  const tick = Math.max(1, 10 ** (Math.floor(Math.log10(highestPrice)) - 1));
+  const maximum = Math.ceil(highestPrice / tick) * tick;
+  chartScale.textContent = currency.format(0) + " to " + currency.format(maximum / 100) + " USD";
+  chartList.replaceChildren(...items.map((item, index) => {
+    const row = element("li", "chart-row");
+    const name = element("a", "chart-product", item.product);
+    name.href = "#pick-" + index;
+    const bars = element("div", "chart-bars");
+    bars.append(chartBar("Listed", "listed", item.price_cents, maximum),
+      chartBar("Predicted", "predicted", predictedPrice(item), maximum));
+    row.append(name, bars);
+    return row;
+  }));
+  chartPanel.hidden = false;
+}
+
 function renderResults() {
   const ordered = [...recommended];
+  if (sortSelect.value === "value") {
+    ordered.sort((first, second) => (predictedPrice(second) - second.price_cents) -
+      (predictedPrice(first) - first.price_cents));
+  }
   if (sortSelect.value === "price-low") ordered.sort((first, second) => first.price_cents - second.price_cents);
   if (sortSelect.value === "price-high") ordered.sort((first, second) => second.price_cents - first.price_cents);
-  resultGrid.replaceChildren(...ordered.map((item) => productCard(item)));
+  const budgetPicks = ordered.filter((item) => item.budget_pick).length;
+  const allOverBudget = ordered.length > 0 && ordered.every((item) => item.within_budget === false);
+  resultPolicy.hidden = sortSelect.value !== "recommended" || resultGrid.classList.contains("result-grid-lucky") ||
+    (!budgetPicks && !allOverBudget);
+  if (!resultPolicy.hidden) {
+    const label = budgetPicks === 1 ? " budget pick" : " budget picks";
+    const remainder = ordered.length > budgetPicks ? " first. Other picks follow by price gap." : " shown.";
+    resultPolicy.textContent = allOverBudget ? "All matching picks are above your budget." : budgetPicks + label + remainder;
+  }
+  resultGrid.replaceChildren(...ordered.map((item, index) => {
+    const card = productCard(item);
+    card.id = "pick-" + index;
+    card.tabIndex = -1;
+    return card;
+  }));
+  if (ordered.length > 0) renderPriceChart(ordered);
 }
 
 function showStatus(message, { loading = false, action, onAction } = {}) {
@@ -233,8 +305,12 @@ async function search(query, mode) {
   results.hidden = false;
   resultsTitle.textContent = cheapest ? "Lowest price we found" : "Your picks";
   resultQuery.textContent = query || "Everyday items";
+  resultPolicy.hidden = true;
+  recommended = [];
   resultGrid.replaceChildren();
   resultGrid.classList.toggle("result-grid-lucky", cheapest);
+  chartPanel.hidden = true;
+  chartList.replaceChildren();
   sortSelect.value = "recommended";
   sortControl.hidden = true;
   priceNote.hidden = true;
@@ -261,7 +337,9 @@ async function search(query, mode) {
     if (!Array.isArray(data.recommendations)) throw new Error("Invalid recommendations");
     recommended = data.recommendations.filter(isListing);
     if (recommended.length === 0) {
-      showStatus("We couldn’t find a priced listing for this search. Try a broader product name or a different budget.", {
+      const message = cheapest ? "We couldn’t find a priced match. Try a broader search or adjust your budget." :
+        "We couldn’t find a priced match. Try a broader product name or fewer requirements.";
+      showStatus(message, {
         action: "Edit search",
         onAction: () => queryInput.focus(),
       });
